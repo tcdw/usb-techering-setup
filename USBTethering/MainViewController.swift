@@ -30,6 +30,12 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
     private let spinner = NSProgressIndicator()
     private let busyLabel = NSTextField(labelWithString: "")
 
+    // MARK: 平板 Wi-Fi
+    private let wifiIcon = NSImageView()
+    private let wifiLabel = NSTextField(labelWithString: "")
+    private lazy var wifiOffButton = makeButton("关闭 Wi-Fi", symbol: "wifi.slash", action: #selector(wifiOffClicked(_:)))
+    private lazy var wifiOnButton = makeButton("打开 Wi-Fi", symbol: "wifi", action: #selector(wifiOnClicked(_:)))
+
     // MARK: 输入 IP
     private let ipField = NSTextField()
     private lazy var typeIPButton = makeButton("输入到平板", symbol: "keyboard", action: #selector(typeIPClicked(_:)))
@@ -47,6 +53,8 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
     private var hostStatus: BridgeStatus?
     /// 平板 ncm0 地址缓存，key = serial|本机 IP，避免每次轮询都跑 adb shell
     private var tabletAddress: (key: String, value: TabletAddress?)?
+    /// 平板 Wi-Fi 状态，每次刷新都重新读取（用户可能在平板上手动切换）
+    private var wifiStatus: (serial: String, value: WifiStatus?)?
     private var busy = false
     private var refreshing = false
     private var refreshQueued = false
@@ -60,12 +68,13 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
     // MARK: - 生命周期
 
     override func loadView() {
-        let root = NSView(frame: NSRect(x: 0, y: 0, width: 580, height: 720))
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: 580, height: 800))
 
         let statusBox = makeBox("网桥状态", buildStatusContent())
+        let wifiBox = makeBox("平板 Wi-Fi", buildWifiContent())
         let typeIPBox = makeBox("向平板输入 IP", buildTypeIPContent())
         let logBox = makeBox("日志", buildLogContent())
-        let sections = [buildDeviceSection(), statusBox, buildActionsRow(), typeIPBox, logBox]
+        let sections = [buildDeviceSection(), statusBox, buildActionsRow(), wifiBox, typeIPBox, logBox]
 
         let stack = NSStackView(views: sections)
         stack.orientation = .vertical
@@ -229,6 +238,21 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
         return row
     }
 
+    private func buildWifiContent() -> NSView {
+        wifiIcon.setContentHuggingPriority(.required, for: .horizontal)
+        wifiLabel.lineBreakMode = .byTruncatingTail
+        wifiLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        wifiOffButton.toolTip = "关闭后，自动发现局域网主机的串流客户端只能经 USB 网桥找到本机"
+        wifiOnButton.toolTip = "通过 adb 重新打开平板 Wi-Fi"
+
+        let row = NSStackView()
+        row.orientation = .horizontal
+        row.spacing = 8
+        row.setViews([wifiIcon, wifiLabel], in: .leading)
+        row.setViews([wifiOffButton, wifiOnButton], in: .trailing)
+        return row
+    }
+
     private func buildTypeIPContent() -> NSView {
         ipField.placeholderString = "留空则自动使用本机网桥 IP"
         ipField.setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -353,6 +377,12 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
             hostStatus = nil
         }
 
+        if let device = selectedDevice, device.isUsable {
+            wifiStatus = (device.serial, await service.wifiStatus(serial: device.serial))
+        } else {
+            wifiStatus = nil
+        }
+
         updateUI()
         refreshing = false
         #if DEBUG
@@ -457,12 +487,28 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
         statusDot.contentTintColor = dotColor
         tipLabel.isHidden = tipLabel.stringValue.isEmpty
 
+        // 平板 Wi-Fi
+        let usable = device?.isUsable == true
+        let wifi = usable && wifiStatus?.serial == device?.serial ? wifiStatus?.value : nil
+        let (wifiSymbol, wifiColor): (String, NSColor) = switch wifi?.enabled {
+        case true?: ("wifi", .labelColor)
+        case false?: ("wifi.slash", .secondaryLabelColor)
+        case nil: ("wifi", .tertiaryLabelColor)
+        }
+        wifiIcon.image = NSImage(systemSymbolName: wifiSymbol, accessibilityDescription: "Wi-Fi")
+        wifiIcon.contentTintColor = wifiColor
+        wifiLabel.stringValue = wifi?.summary ?? (usable ? "无法读取 Wi-Fi 状态" : "—")
+        wifiLabel.textColor = wifi == nil ? .secondaryLabelColor : .labelColor
+
         // 按钮
         devicePopup.isEnabled = !busy && !devices.isEmpty
         refreshButton.isEnabled = !busy
         setupButton.isEnabled = !busy && ready
         downButton.isEnabled = !busy && adbError == nil
-        typeIPButton.isEnabled = !busy && device?.isUsable == true
+        typeIPButton.isEnabled = !busy && usable
+        // 状态未知时两个都允许点，由 setWifi 自己判断要不要跳过
+        wifiOffButton.isEnabled = !busy && usable && wifi?.enabled != false
+        wifiOnButton.isEnabled = !busy && usable && wifi?.enabled != true
         copyIPButton.isEnabled = hostIP != nil
     }
 
@@ -480,6 +526,10 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
             return downButton.isEnabled
         case #selector(typeIPClicked(_:)):
             return typeIPButton.isEnabled
+        case #selector(wifiOffClicked(_:)):
+            return wifiOffButton.isEnabled
+        case #selector(wifiOnClicked(_:)):
+            return wifiOnButton.isEnabled
         case #selector(copyHostIP(_:)):
             return copyIPButton.isEnabled
         default:
@@ -541,6 +591,20 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
         let ip = ipField.stringValue.trimmingCharacters(in: .whitespaces)
         runOperation("向平板输入 IP") { [service] in
             try await service.typeIP(serial: serial, overrideIP: ip.isEmpty ? nil : ip)
+        }
+    }
+
+    @objc func wifiOffClicked(_ sender: Any?) {
+        let serial = selectedSerial
+        runOperation("关闭平板 Wi-Fi") { [service] in
+            try await service.setWifi(serial: serial, enabled: false)
+        }
+    }
+
+    @objc func wifiOnClicked(_ sender: Any?) {
+        let serial = selectedSerial
+        runOperation("打开平板 Wi-Fi") { [service] in
+            try await service.setWifi(serial: serial, enabled: true)
         }
     }
 

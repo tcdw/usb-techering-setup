@@ -28,6 +28,44 @@ struct ParsingTests {
         #expect(AdbClient.parseTabletAddress("Device \"ncm0\" does not exist.") == nil)
     }
 
+    @Test func parseWifiStatus() {
+        // Android 17 上 Wi-Fi 关闭时的真实输出
+        #expect(AdbClient.parseWifiStatus("Wifi is disabled\nWifi scanning is always available\n")
+            == WifiStatus(enabled: false, connection: .disconnected))
+
+        let connected = """
+        Wifi is enabled
+        Wifi scanning is always available
+        Wifi verbose logging is disabled
+        ==== Primary ClientModeManager instance ====
+        Wifi is connected to "Home 5G"
+        WifiInfo: SSID: "Home 5G", BSSID: 00:11:22:33:44:55, RSSI: -48
+        """
+        #expect(AdbClient.parseWifiStatus(connected) == WifiStatus(enabled: true, connection: .connected(ssid: "Home 5G")))
+        #expect(AdbClient.parseWifiStatus("Wifi is enabled\nWifi is connected to <unknown ssid>")
+            == WifiStatus(enabled: true, connection: .connected(ssid: nil)))
+        #expect(AdbClient.parseWifiStatus("Wifi is enabled\nWifi is not connected")
+            == WifiStatus(enabled: true, connection: .disconnected))
+        #expect(AdbClient.parseWifiStatus("Wifi is enabled\n")
+            == WifiStatus(enabled: true, connection: .unknown))
+        #expect(AdbClient.parseWifiStatus("Unknown command: status") == nil)
+        #expect(AdbClient.parseWifiStatus("") == nil)
+    }
+
+    @Test func parseWifiOnSetting() {
+        #expect(AdbClient.parseWifiOnSetting("1\n")?.enabled == true)
+        #expect(AdbClient.parseWifiOnSetting("2")?.enabled == true)
+        #expect(AdbClient.parseWifiOnSetting("0")?.enabled == false)
+        #expect(AdbClient.parseWifiOnSetting("3")?.enabled == false)
+        #expect(AdbClient.parseWifiOnSetting("null") == nil)
+    }
+
+    @Test func wifiSummary() {
+        #expect(WifiStatus(enabled: false, connection: .disconnected).summary == "已关闭")
+        #expect(WifiStatus(enabled: true, connection: .connected(ssid: "Home")).summary == "已开启，已连接「Home」")
+        #expect(WifiStatus(enabled: true, connection: .disconnected).summary == "已开启，未连接")
+    }
+
     @Test func portMatching() {
         #expect(HostNetwork.portNamePatterns(model: "CGL_W00") == ["CGL_W00", "CGL-W00"])
         #expect(HostNetwork.portNamePatterns(model: "SM-X710") == ["SM-X710", "SM_X710"])

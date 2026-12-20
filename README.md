@@ -41,6 +41,7 @@ Command Line Tools 的 SDK 缺失或损坏时，脚本会自动改用 `/Applicat
 | `down` | 「关闭网桥」：平板切回 `mtp`，本机网卡切回 DHCP |
 | `type-ip [--ip]` | 「向平板输入 IP」：留空时自动使用本机网桥 IP |
 | `-d, --device` | 顶部的设备下拉框 |
+| （无） | 「平板 Wi-Fi」：通过 adb 打开或关闭平板 Wi-Fi，状态随轮询刷新 |
 
 ## 和 CLI 的差异
 
@@ -49,6 +50,7 @@ Command Line Tools 的 SDK 缺失或损坏时，脚本会自动改用 `/Applicat
 - **读取接口信息**：硬件端口列表和接口 IPv4 改用 SystemConfiguration / `getifaddrs` 读取，不再解析 `networksetup` / `ifconfig` 的输出。写入仍然调用 `networksetup`，并按 BSD 名查实际的网络服务名，以防服务被改过名。
 - **`svc usb setFunctions ncm` 返回非零**：USB 重新枚举时这很常见（见交接文档），这里记一条日志后继续等待 ncm0，不会直接报错退出。
 - **命令超时**：adb 调用都有超时，平板卡住时界面不会一直转圈。
+- **平板 Wi-Fi 开关**（CLI 没有）：Moonlight 这类自动发现局域网主机的客户端，可能优先走 Wi-Fi 而不是 USB 网桥。关掉平板 Wi-Fi 后，它们只能经网桥找到本机。切换用 `cmd wifi set-wifi-enabled`，不支持时退回 `svc wifi`；下发后会等状态真正变化，部分厂商系统会拦截，10 秒内没生效就报错提示手动切换。
 
 ## 目录
 

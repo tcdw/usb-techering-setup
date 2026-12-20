@@ -304,6 +304,57 @@ public final class TetheringService {
         log(.success, "✅ 已输入完成（未自动按回车，请在平板上手动确认）")
     }
 
+    // MARK: - Wi-Fi
+
+    /// 平板当前的 Wi-Fi 状态，读不到时返回 nil（用于界面轮询，不写日志）
+    public func wifiStatus(serial: String) async -> WifiStatus? {
+        guard let client = try? await adb() else { return nil }
+        return try? await client.wifiStatus(serial, timeout: 5)
+    }
+
+    /// 打开或关闭平板 Wi-Fi。
+    /// 关掉后，自动发现局域网主机的串流客户端只能经 USB 网桥找到本机。
+    public func setWifi(serial: String?, enabled: Bool) async throws {
+        let verb = enabled ? "打开" : "关闭"
+        log(.info, "🔍 检查 adb 设备状态...")
+        let adb = try await adb()
+        let device = try await pickDevice(serial: serial).get()
+        log(.success, "✅ 已找到 USB 设备: \(device.serial) (\(device.model ?? "?"))")
+
+        let before = try await adb.wifiStatus(device.serial)
+        log(.detail, "   当前 Wi-Fi: \(before.summary)")
+        if before.enabled == enabled {
+            log(.info, "ℹ️  Wi-Fi 已经是\(enabled ? "开启" : "关闭")状态，跳过")
+            return
+        }
+
+        log(.info, "🔧 \(verb)平板 Wi-Fi...")
+        do {
+            _ = try await adb.shell(device.serial, "cmd wifi set-wifi-enabled \(enabled ? "enabled" : "disabled")")
+        } catch {
+            // 较老的系统没有 set-wifi-enabled 子命令
+            log(.detail, "   cmd wifi 不可用，改用 svc wifi: \(error.localizedDescription)")
+            _ = try await adb.shell(device.serial, "svc wifi \(enabled ? "enable" : "disable")")
+        }
+
+        log(.info, "⏳ 等待 Wi-Fi 状态生效...")
+        guard await waitUntil(timeout: .seconds(10), {
+            (try? await adb.wifiStatus(device.serial, timeout: 5))?.enabled == enabled ? true : nil
+        }) != nil else {
+            throw TetheringError(
+                "命令已下发，但 Wi-Fi 在 10 秒内没有\(verb)",
+                details: [
+                    "请看一下平板屏幕上有没有弹出确认框",
+                    "部分厂商系统会拦截通过 adb 切换 Wi-Fi，这种情况下请在平板上手动\(verb)",
+                ]
+            )
+        }
+        log(.success, "✅ 平板 Wi-Fi 已\(verb)")
+        if !enabled {
+            log(.info, "💡 串流客户端现在只能经 USB 网桥发现本机；用完记得打开 Wi-Fi")
+        }
+    }
+
     // MARK: - 内部工具
 
     /// 立即执行一次 body，之后每 interval 重试，直到返回非 nil 或超时

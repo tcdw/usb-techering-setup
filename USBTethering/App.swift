@@ -18,8 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let window = NSWindow(contentViewController: MainViewController())
         window.title = "USB Tethering"
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-        window.contentMinSize = NSSize(width: 520, height: 600)
-        window.setContentSize(NSSize(width: 580, height: 720))
+        window.contentMinSize = NSSize(width: 520, height: 740)
+        window.setContentSize(NSSize(width: 580, height: 800))
         window.center()
         window.setFrameAutosaveName("MainWindow")
         window.makeKeyAndOrderFront(nil)
@@ -85,6 +85,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         actionMenu.addItem(.separator())
         actionMenu.addItem(withTitle: "开启网桥", action: #selector(MainViewController.setupClicked(_:)), keyEquivalent: "")
         actionMenu.addItem(withTitle: "关闭网桥", action: #selector(MainViewController.downClicked(_:)), keyEquivalent: "")
+        actionMenu.addItem(.separator())
+        actionMenu.addItem(withTitle: "关闭平板 Wi-Fi",
+                           action: #selector(MainViewController.wifiOffClicked(_:)), keyEquivalent: "")
+        actionMenu.addItem(withTitle: "打开平板 Wi-Fi",
+                           action: #selector(MainViewController.wifiOnClicked(_:)), keyEquivalent: "")
+        actionMenu.addItem(.separator())
         actionMenu.addItem(withTitle: "向平板输入 IP",
                            action: #selector(MainViewController.typeIPClicked(_:)), keyEquivalent: "")
         actionMenu.addItem(withTitle: "拷贝本机 IP",
