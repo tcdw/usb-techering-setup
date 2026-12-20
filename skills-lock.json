@@ -1,0 +1,53 @@
+{
+  "skills": {
+    "tuu-agent-doc-antirot": {
+      "commit": "81fcd3ca940fda71fb56aca001b674051c176fca",
+      "computedHash": "52babaf67d7071f9f5fb8aa2c2841151f3c975aa011dca240d92889eb5ad6405",
+      "ref": "v0.6.0",
+      "skillPath": "skills/tuu-agent-doc-antirot/SKILL.md",
+      "source": "tuuject/skills",
+      "sourceType": "github"
+    },
+    "tuu-agent-doc-create": {
+      "commit": "81fcd3ca940fda71fb56aca001b674051c176fca",
+      "computedHash": "e405f8b9a3f779732c99005e38f2c26a6e506cdc8db3d230360962c4f6809027",
+      "ref": "v0.6.0",
+      "skillPath": "skills/tuu-agent-doc-create/SKILL.md",
+      "source": "tuuject/skills",
+      "sourceType": "github"
+    },
+    "tuu-create-feature": {
+      "commit": "81fcd3ca940fda71fb56aca001b674051c176fca",
+      "computedHash": "602aeec86f35f4c937202638e81e3aaaedf8fdb8c841b3a27718b473e0044ef0",
+      "ref": "v0.6.0",
+      "skillPath": "skills/tuu-create-feature/SKILL.md",
+      "source": "tuuject/skills",
+      "sourceType": "github"
+    },
+    "tuu-review-design-prd": {
+      "commit": "81fcd3ca940fda71fb56aca001b674051c176fca",
+      "computedHash": "700438f26f34efb23020ef8e0ca9830de861711623537c11a0cf98de1b1e73ed",
+      "ref": "v0.6.0",
+      "skillPath": "skills/tuu-review-design-prd/SKILL.md",
+      "source": "tuuject/skills",
+      "sourceType": "github"
+    },
+    "tuu-write-devlog": {
+      "commit": "81fcd3ca940fda71fb56aca001b674051c176fca",
+      "computedHash": "916551b71d16dabb30b61e40b2c457ee289ea472aa48124e0b64c669e41af3f1",
+      "ref": "v0.6.0",
+      "skillPath": "skills/tuu-write-devlog/SKILL.md",
+      "source": "tuuject/skills",
+      "sourceType": "github"
+    },
+    "tuu-write-user-guide": {
+      "commit": "81fcd3ca940fda71fb56aca001b674051c176fca",
+      "computedHash": "c332c941a9d76ffc3ea9867a9fe9822d2328433a678be56e707a24b38bec4315",
+      "ref": "v0.6.0",
+      "skillPath": "skills/tuu-write-user-guide/SKILL.md",
+      "source": "tuuject/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

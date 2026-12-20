@@ -1,0 +1,4 @@
+interface:
+  display_name: "文档防腐检查"
+  short_description: "核对面向 Agent 的文本里会带偏 Agent 的关键事实错误"
+  default_prompt: "使用 $tuu-agent-doc-antirot 核对当前仓库面向 Agent 的文本里的关键事实错误，先报告证据，再按确认范围修正。"

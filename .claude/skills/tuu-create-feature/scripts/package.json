@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "Runs these scripts as ES modules under any consumer package.json. Scripts use only node: built-ins; do not add dependencies.",
+  "type": "module"
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Create Agent Docs"
+  short_description: "为仓库搭最小的 AGENTS.md 入口，规则写成检查而不是文字"
+  default_prompt: "使用 $tuu-agent-doc-create 为这个项目建立最小的 AGENTS.md 入口。"
