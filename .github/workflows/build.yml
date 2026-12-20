@@ -1,0 +1,53 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test & build
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Test
+        run: |
+          xcodebuild test \
+            -project USBTethering.xcodeproj \
+            -scheme USBTethering \
+            -destination "platform=macOS,arch=$(uname -m)" \
+            -derivedDataPath build/DerivedData
+
+      - name: Build app
+        run: scripts/build-app.sh
+
+      - name: Package
+        id: package
+        run: |
+          zip="build/USB-Tethering-${GITHUB_SHA::7}.zip"
+          # ditto 保留 .app 包结构和签名
+          ditto -c -k --sequesterRsrc --keepParent "build/USB Tethering.app" "$zip"
+          echo "zip=$zip" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.package.outputs.zip }}
+          # 直接上传 zip，避免下载到「zip 套 zip」
+          archive: false
+          if-no-files-found: error

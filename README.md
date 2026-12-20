@@ -1,6 +1,18 @@
 # USB Tethering
 
+[![Build](https://github.com/tcdw/usb-techering-setup/actions/workflows/build.yml/badge.svg)](https://github.com/tcdw/usb-techering-setup/actions/workflows/build.yml)
+
 `tools/network/usb-tethering.ts` 的原生 macOS 版（Swift + AppKit）。在 macOS 与 Android 平板之间通过 USB NCM 建立网桥，用于 Moonlight 等低延迟串流。
+
+## 下载
+
+每次推送到 `main` 或提交 PR，GitHub Actions 都会跑测试并构建 App。在对应运行的 Summary 页面底部的 Artifacts 里下载 `USB-Tethering-<commit>.zip`。
+
+这个包只做了 ad-hoc 签名，没有公证，下载后第一次打开会被 Gatekeeper 拦下。可以到「系统设置 → 隐私与安全性」里点「仍要打开」，或者执行：
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/USB Tethering.app"
+```
 
 ## 构建
 
